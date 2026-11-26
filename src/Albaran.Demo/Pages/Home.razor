@@ -23,7 +23,7 @@
                 <div>
                     <div class="eyebrow">Pedido de compra</div>
                     <h2 id="order-heading">@order.Number</h2>
-                    <p>Suministros del Río <span aria-hidden="true">·</span> @order.Supplier</p>
+                    <p>Proveedor @order.Supplier</p>
                 </div>
                 <span class="badge @(order.Pending == 0 ? "positive" : "attention")" id="order-status">
                     @(order.Pending == 0 ? "Completo" : "Recepción parcial")
