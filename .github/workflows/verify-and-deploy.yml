@@ -1,0 +1,58 @@
+name: Pruebas y demo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Compilar y probar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Albaran.slnx
+      - run: dotnet build Albaran.slnx -c Release --no-restore
+      - run: dotnet test Albaran.slnx -c Release --no-build
+
+  pages:
+    name: Publicar demo
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: dotnet publish src/Albaran.Demo -c Release -o "${{ runner.temp }}/albaran"
+      - name: Ajustar la ruta base de Blazor
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+          PUBLISH_ROOT: ${{ runner.temp }}/albaran/wwwroot
+        run: python3 scripts/pages-base.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/albaran/wwwroot
+      - uses: actions/deploy-pages@v4
+        id: deploy

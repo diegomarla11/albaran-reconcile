@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="135" height="34" viewBox="0 0 135 34" role="img" aria-label="Probar demo">
+  <rect width="135" height="34" rx="7" fill="#24533c"/>
+  <path d="M14 12v10l8-5z" fill="#eaf3e3"/>
+  <text x="32" y="22" fill="white" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Probar demo</text>
+</svg>

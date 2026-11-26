@@ -1,0 +1,163 @@
+<header class="site-header">
+    <div class="shell header-inner">
+        <a class="brand" href="." aria-label="Albarán, inicio">
+            <span class="brand-mark" aria-hidden="true"></span> Albarán<span class="brand-dot">.</span>
+        </a>
+        <span class="workspace"><span aria-hidden="true"></span> Almacén de ejemplo</span>
+    </div>
+</header>
+
+<main class="shell">
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">Control de recepciones</div>
+            <h1>Conciliación de pedido</h1>
+            <p>Comprueba qué se pidió, qué ha llegado y qué requiere revisión.</p>
+        </div>
+        <button type="button" class="reset" @onclick="Reset" disabled="@busy"><span aria-hidden="true">↺</span> Reiniciar ejemplo</button>
+    </div>
+
+    <div class="workspace-grid">
+        <section class="panel order-panel" aria-labelledby="order-heading">
+            <div class="panel-heading order-heading">
+                <div>
+                    <div class="eyebrow">Pedido de compra</div>
+                    <h2 id="order-heading">@order.Number</h2>
+                    <p>Suministros del Río <span aria-hidden="true">·</span> @order.Supplier</p>
+                </div>
+                <span class="badge @(order.Pending == 0 ? "positive" : "attention")" id="order-status">
+                    @(order.Pending == 0 ? "Completo" : "Recepción parcial")
+                </span>
+            </div>
+            <dl class="metrics">
+                <div class="metric">
+                    <dt>Pedidas</dt>
+                    <dd id="ordered">@order.Ordered <span>ud.</span></dd>
+                </div>
+                <div class="metric received">
+                    <dt>Recibidas</dt>
+                    <dd id="received">@order.Received <span>ud.</span></dd>
+                </div>
+                <div class="metric pending">
+                    <dt>Pendientes</dt>
+                    <dd id="pending">@order.Pending <span>ud.</span></dd>
+                </div>
+            </dl>
+            <div class="progress-block">
+                <div><span>Avance de recepción</span><strong>@Percent%</strong></div>
+                <progress value="@order.Received" max="@order.Ordered" aria-label="Avance de recepción">@Percent%</progress>
+            </div>
+            <table class="order-table" aria-label="Líneas del pedido">
+                <thead>
+                    <tr><th scope="col">Artículo</th><th scope="col">Pedidas</th><th scope="col">Recibidas</th><th scope="col">Pendientes</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in order.Lines)
+                    {
+                        <tr>
+                            <th scope="row"><span class="item-name">@line.Name</span><span class="item-sku">@line.Sku</span></th>
+                            <td>@line.Ordered</td><td>@line.Received</td><td>@line.Pending</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <aside class="panel import-panel" aria-labelledby="import-heading">
+            <div class="eyebrow">Zona de importación</div>
+            <h2 id="import-heading">Importar albarán</h2>
+            <p>Usa un ejemplo o carga un CSV para conciliarlo con este pedido.</p>
+
+            <div class="example-buttons">
+                <button type="button" class="example primary" @onclick="ImportClosing" disabled="@busy">
+                    <span>Importar 40 unidades<small>Entrega de cierre · ALB-0186</small></span><span class="example-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="example secondary" @onclick="ImportExcess" disabled="@busy">
+                    <span>Probar exceso de 45<small>Entrega con discrepancia · ALB-0187</small></span><span class="example-arrow" aria-hidden="true">→</span>
+                </button>
+            </div>
+
+            <div class="file-tools">
+                <div class="upload">
+                    <InputFile id="csv-file" OnChange="ImportFile" accept=".csv,text/csv"
+                        aria-label="Cargar archivo CSV" disabled="@busy" @key="fileVersion" />
+                    <label for="csv-file">Cargar archivo CSV</label>
+                </div>
+                <a class="download" href="samples/recepcion-40.csv" download>Descargar CSV de muestra <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="feedback-region" role="status" aria-live="polite" aria-atomic="true">
+                @if (outcome is { } result)
+                {
+                    <div class="feedback @Tone(result.Status)">
+                        <strong>@StatusLabel(result.Status) <span aria-hidden="true">·</span> @order.Received de @order.Ordered ud. recibidas</strong>
+                        <p>@result.Message</p>
+                        @if (result.OriginalReceiptId is { } id)
+                        {
+                            <a href="#@Anchor(id)">Ver recepción original</a>
+                        }
+                    </div>
+                }
+                else if (fileError is not null)
+                {
+                    <div class="feedback attention"><strong>No se pudo leer el CSV</strong><p>@fileError</p></div>
+                }
+                else if (notice is not null)
+                {
+                    <div class="feedback neutral">@notice</div>
+                }
+            </div>
+            <p class="storage-note">Los CSV se procesan en el navegador. Al recargar se restaura el ejemplo.</p>
+        </aside>
+
+        <section class="panel history-panel" aria-labelledby="history-heading">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="history-heading">Historial de entregas</h2>
+                    <p>Recepciones e intentos de importación, del más reciente al más antiguo.</p>
+                </div>
+            </div>
+            <ol class="timeline">
+                @foreach (var entry in history)
+                {
+                    <li id="@Anchor(entry.Id)" class="event" @key="entry.Id">
+                        <span class="event-marker @Tone(entry.Status)" aria-hidden="true"></span>
+                        <div class="event-main">
+                            <div class="event-title">
+                                <strong>@(entry.DocumentNumber ?? "CSV sin identificar")</strong>
+                                <span class="badge @Tone(entry.Status)">@StatusLabel(entry.Status)</span>
+                            </div>
+                            <p>@entry.Message</p>
+                            <div class="event-meta">
+                                <time datetime="@entry.Timestamp.ToString("O")">@DateLabel(entry.Timestamp)</time>
+                                @if (entry.OriginalReceiptId is { } originalId)
+                                {
+                                    <a href="#@Anchor(originalId)">Ver recepción original</a>
+                                }
+                            </div>
+                        </div>
+                        @if (entry.Declared is { } declared)
+                        {
+                            <div class="event-quantity">
+                                @if (entry.Applied > 0)
+                                {
+                                    <strong>+@entry.Applied ud.</strong>
+                                    <span>aceptadas</span>
+                                }
+                                else
+                                {
+                                    <strong>@declared ud.</strong>
+                                    <span>declaradas</span>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    </div>
+</main>
+
+<footer class="shell site-footer">
+    <span>Proyecto personal de Diego Martínez Lafuente</span>
+    <span>Datos ficticios <span aria-hidden="true">·</span> C# y Blazor WebAssembly</span>
+</footer>

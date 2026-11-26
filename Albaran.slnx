@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Albaran.Api/Albaran.Api.csproj" />
+    <Project Path="src/Albaran.Core/Albaran.Core.csproj" />
+    <Project Path="src/Albaran.Demo/Albaran.Demo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Albaran.Tests/Albaran.Tests.csproj" />
+  </Folder>
+</Solution>
